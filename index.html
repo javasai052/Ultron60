@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mines Prediction Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #39ff14;
+            --neon-red: #ff3131;
+            --neon-blue: #00f0ff;
+            --neon-purple: #ae00ff;
+            --dark-bg: #1a1a2e;
+            --light-bg: #e0e0e0;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text-color-dark: #f0f0f0;
+            --text-color-light: #333;
+            --button-hover: brightness(1.2);
+            --tile-size: 80px;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            background: linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #16213e, #1a1a2e);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: var(--text-color-dark);
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body.light-mode {
+            background: linear-gradient(45deg, #e0e0e0, #f0f0f0, #d0d0d0, #f0f0f0, #e0e0e0);
+            background-size: 400% 400%;
+            color: var(--text-color-light);
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            text-align: center;
+            max-width: 90%;
+            width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .platform-display {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5em;
+            color: var(--neon-blue);
+            text-shadow: 0 0 5px var(--neon-blue), 0 0 10px var(--neon-blue);
+            white-space: nowrap;
+        }
+
+        .platform-selector select {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--text-color-dark);
+            font-size: 1em;
+            appearance: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .platform-selector select {
+            background: rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            color: var(--text-color-light);
+        }
+
+        .platform-selector select:hover {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 8px var(--neon-blue);
+        }
+
+        .seed-entry {
+            margin-bottom: 20px;
+        }
+
+        .seed-entry label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .seed-entry input[type="text"] {
+            width: calc(100% - 24px);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-color-dark);
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .seed-entry input[type="text"] {
+            background: rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            color: var(--text-color-light);
+        }
+
+        .seed-entry input[type="text"]:focus {
+            border-color: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green), inset 0 0 5px var(--neon-green);
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(5, var(--tile-size));
+            grid-template-rows: repeat(5, var(--tile-size));
+            gap: 10px;
+            justify-content: center;
+            margin: 20px auto;
+            border-radius: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.1);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+            border: 1px solid var(--neon-blue);
+        }
+
+        .grid-tile {
+            width: var(--tile-size);
+            height: var(--tile-size);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            color: transparent; /* Hide initial content */
+        }
+
+        body.light-mode .grid-tile {
+            background: rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .grid-tile:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 0 15px var(--neon-purple);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .grid-tile.safe {
+            background: rgba(57, 255, 20, 0.2); /* Soft initial green */
+            box-shadow: 0 0 15px var(--neon-green), 0 0 30px var(--neon-green);
+            animation: neon-glow-safe 1.5s ease-in-out infinite alternate;
+            color: var(--neon-green);
+        }
+
+        @keyframes neon-glow-safe {
+            from { box-shadow: 0 0 10px var(--neon-green), 0 0 20px var(--neon-green); }
+            to { box-shadow: 0 0 20px var(--neon-green), 0 0 40px var(--neon-green); }
+        }
+
+        .grid-tile.unsafe {
+            background: rgba(255, 49, 49, 0.2); /* Soft initial red */
+            box-shadow: 0 0 15px var(--neon-red), 0 0 30px var(--neon-red);
+            animation: neon-glow-unsafe 1.5s ease-in-out infinite alternate;
+            color: var(--neon-red);
+        }
+
+        @keyframes neon-glow-unsafe {
+            from { box-shadow: 0 0 10px var(--neon-red), 0 0 20px var(--neon-red); }
+            to { box-shadow: 0 0 20px var(--neon-red), 0 0 40px var(--neon-red); }
+        }
+
+        .grid-tile.revealed {
+            animation: pop-in 0.3s ease-out forwards;
+            color: inherit;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, var(--neon-blue), var(--neon-purple));
+            color: var(--text-color-dark);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.4s ease-in-out;
+            transform: skewX(-20deg);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            filter: var(--button-hover);
+            box-shadow: 0 0 20px var(--neon-blue), 0 0 30px var(--neon-purple);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .btn-predict {
+            background: linear-gradient(45deg, var(--neon-green), #6eff31);
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.5);
+        }
+
+        .btn-predict:hover {
+            box-shadow: 0 0 20px var(--neon-green), 0 0 30px #6eff31;
+        }
+
+        .btn-reset {
+            background: linear-gradient(45deg, #ff9900, #ffcc00);
+            box-shadow: 0 0 15px rgba(255, 153, 0, 0.5);
+        }
+
+        .btn-reset:hover {
+            box-shadow: 0 0 20px #ff9900, 0 0 30px #ffcc00;
+        }
+
+        .social-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .social-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 1em;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            font-weight: 600;
+        }
+
+        .social-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.4s ease-in-out;
+            transform: skewX(-20deg);
+        }
+
+        .social-btn:hover::before {
+            left: 100%;
+        }
+
+        .social-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-telegram {
+            background: linear-gradient(45deg, #0088cc, #00b0e9);
+            box-shadow: 0 0 15px rgba(0, 136, 204, 0.5);
+        }
+
+        .btn-youtube {
+            background: linear-gradient(45deg, #ff0000, #cc0000);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            vertical-align: middle;
+        }
+
+        .mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 26px;
+            background: #333;
+            border-radius: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: 2px;
+            transition: background-color 0.3s ease;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        .mode-toggle.light {
+            background: #ccc;
+        }
+
+        .mode-toggle .slider {
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .mode-toggle.light .slider {
+            transform: translateX(24px);
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding: 15px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9em;
+            background: rgba(0, 0, 0, 0.2);
+            width: 100%;
+            box-shadow: 0 -2px 10px rgba(0, 240, 255, 0.2);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body.light-mode .footer {
+            background: rgba(255, 255, 255, 0.4);
+            color: rgba(0, 0, 0, 0.6);
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Particles animation */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            background: radial-gradient(circle at center, rgba(0, 240, 255, 0.8) 0%, rgba(0, 240, 255, 0) 70%);
+            border-radius: 50%;
+            animation: float 15s infinite ease-in-out;
+            opacity: 0;
+            transform: scale(0);
+        }
+        @keyframes float {
+            0% { transform: translateY(0) translateX(0) scale(0); opacity: 0; }
+            25% { opacity: 0.5; transform: scale(0.8); }
+            50% { transform: translateY(-50vh) translateX(20vw) scale(1.2); opacity: 0.7; }
+            75% { opacity: 0.5; transform: scale(0.8); }
+            100% { transform: translateY(-100vh) translateX(-20vw) scale(0); opacity: 0; }
+        }
+        .particle:nth-child(2n) {
+            background: radial-gradient(circle at center, rgba(174, 0, 255, 0.8) 0%, rgba(174, 0, 255, 0) 70%);
+            animation-duration: 20s;
+            animation-delay: -5s;
+        }
+        .particle:nth-child(3n) {
+            background: radial-gradient(circle at center, rgba(57, 255, 20, 0.8) 0%, rgba(57, 255, 20, 0) 70%);
+            animation-duration: 18s;
+            animation-delay: -10s;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            :root {
+                --tile-size: 60px;
+            }
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            .platform-display {
+                font-size: 1.2em;
+            }
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .platform-selector {
+                width: 100%;
+            }
+            .seed-entry input[type="text"] {
+                width: calc(100% - 20px);
+            }
+            .grid-container {
+                gap: 8px;
+            }
+            .grid-tile {
+                font-size: 1.5em;
+            }
+            .btn, .social-btn {
+                width: 100%;
+                padding: 10px 15px;
+                font-size: 1em;
+            }
+            .controls, .social-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .mode-toggle {
+                top: 10px;
+                right: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            :root {
+                --tile-size: 50px;
+            }
+            .container {
+                padding: 15px;
+            }
+            .platform-display {
+                font-size: 1em;
+            }
+            .seed-entry input[type="text"] {
+                font-size: 0.9em;
+            }
+            .grid-container {
+                gap: 5px;
+            }
+            .grid-tile {
+                font-size: 1.2em;
+            }
+            .btn, .social-btn {
+                font-size: 0.9em;
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles"></div>
+
+    <div class="mode-toggle" id="modeToggle">
+        <div class="slider"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="platform-selector">
+                <label for="platform">Game Platform:</label>
+                <select id="platform">
+                    <option value="Stake">Stake</option>
+                    <option value="1win">1win</option>
+                    <option value="Tashan Win">Tashan Win</option>
+                    <option value="Bet365">Bet365</option>
+                </select>
+            </div>
+            <div class="platform-display" id="currentPlatform">Stake</div>
+        </div>
+
+        <div class="seed-entry">
+            <label for="seedInput">Enter Your Seeds</label>
+            <input type="text" id="seedInput" placeholder="e.g., mysupersecretseed123">
+        </div>
+
+        <div class="grid-container" id="minesGrid">
+            <!-- Tiles will be generated here by JavaScript -->
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-predict" id="predictBtn">Predict Safe Mines</button>
+            <button class="btn btn-reset" id="resetBtn">Reset Game</button>
+        </div>
+
+        <div class="social-buttons">
+            <a href="https://t.me/yourtelegram" target="_blank" class="social-btn btn-telegram">
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.364 5.636l-9.193 9.193-2.121-2.121 9.193-9.193a1 1 0 011.414 1.414zM12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.332 7.07L8.932 15.631c-1.396.96-2.507 1.706-3.332 2.155-1.041.565-1.57.814-1.6.822a.5.5 0 01-.611-.596l1.315-6.315.006-.027a4.237 4.237 0 01-.132-.308c-.027-.058-.052-.107-.07-.132l-.014-.027-.008-.01c-.006-.008-.01-.01-.01-.01L2.27 8.019a.5.5 0 01-.048-.718L2.3 7.27a.5.5 0 01.718-.048l15.02 6.13a.5.5 0 01.048.718l-.027.027a.5.5 0 01-.718.048l-2.03-1.063c-.156-.081-.3-.153-.433-.213a4.237 4.237 0 01-.308-.132c-.058-.027-.107-.052-.132-.07l-.027-.014-.01-.008-.01-.01zM11.954 11.835l.046.046c.114.114.214.225.297.332.166.21.282.41.35.596.104.285.16.516.167.697l.004.018a.5.5 0 01-.41.611.5.5 0 01-.611-.41c-.008-.027-.01-.06-.01-.104-.002-.046-.002-.132-.002-.277 0-.056.002-.116.002-.18l-.002-.027-.018-.006c-.19-.07-.39-.186-.6-.35-.107-.083-.218-.183-.332-.297l-.046-.046a.5.5 0 01.707-.707z"/>
+                </svg>
+                Join Telegram
+            </a>
+            <a href="https://www.youtube.com/yourchannel" target="_blank" class="social-btn btn-youtube">
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M21.5 8.125c0-.98-.797-1.778-1.777-1.778h-1.393L16.48 4.29a1.777 1.777 0 00-1.258-.515h-9.97c-.47 0-.916.19-1.258.515L4.66 6.347h-1.393C2.297 6.347 1.5 7.145 1.5 8.125v7.75c0 .98.797 1.778 1.777 1.778h17.446c.98 0 1.777-.797 1.777-1.778v-7.75zm-15.08 6.458v-4.83l4.254 2.416-4.254 2.414zM12 16.32c-3.325 0-6.02-2.73-6.02-6.096 0-3.366 2.695-6.095 6.02-6.095 3.326 0 6.02 2.73 6.02 6.095 0 3.366-2.694 6.096-6.02 6.096z"/>
+                </svg>
+                Join YouTube
+            </a>
+        </div>
+    </div>
+
+    <footer class="footer">
+        ⚡ Created by JAVAS
+    </footer>
+
+    <script>
+        const minesGrid = document.getElementById('minesGrid');
+        const predictBtn = document.getElementById('predictBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const platformSelector = document.getElementById('platform');
+        const currentPlatformDisplay = document.getElementById('currentPlatform');
+        const seedInput = document.getElementById('seedInput');
+        const modeToggle = document.getElementById('modeToggle');
+        const body = document.body;
+
+        const TOTAL_TILES = 25;
+        const SAFE_MINES = 5;
+        let tiles = [];
+        let safeMineIndices = [];
+
+        // Particle effect
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            const size = Math.random() * 20 + 10 + 'px'; // 10-30px
+            particle.style.width = size;
+            particle.style.height = size;
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = Math.random() * 100 + '%';
+            particle.style.animationDuration = Math.random() * 10 + 10 + 's'; // 10-20s
+            particle.style.animationDelay = -Math.random() * 10 + 's'; // random start delay
+            document.querySelector('.particles').appendChild(particle);
+
+            particle.addEventListener('animationend', () => {
+                particle.remove();
+                createParticle(); // Recreate particle when one finishes
+            });
+        }
+
+        for (let i = 0; i < 20; i++) {
+            createParticle();
+        }
+
+        // Initialize Grid
+        function initializeGrid() {
+            minesGrid.innerHTML = '';
+            tiles = [];
+            for (let i = 0; i < TOTAL_TILES; i++) {
+                const tile = document.createElement('div');
+                tile.classList.add('grid-tile');
+                tile.dataset.index = i;
+                minesGrid.appendChild(tile);
+                tiles.push(tile);
+            }
+            predictBtn.disabled = false;
+        }
+
+        // Deterministic pseudo-random number generator
+        function mulberry32(a) {
+            return function() {
+                var t = a += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            }
+        }
+
+        function generateSeededRandom(seed) {
+            let seedValue = 0;
+            for (let i = 0; i < seed.length; i++) {
+                seedValue = (seedValue + seed.charCodeAt(i) * (i + 1)) % 2**32;
+            }
+            return mulberry32(seedValue);
+        }
+
+        // Predict Safe Mines
+        function predictSafeMines() {
+            if (predictBtn.disabled) return;
+
+            // Generate seeded random numbers
+            const seed = seedInput.value || 'defaultseed';
+            const random = generateSeededRandom(seed);
+
+            // Reset grid appearance before new prediction
+            tiles.forEach(tile => {
+                tile.classList.remove('safe', 'unsafe', 'revealed');
+                tile.innerHTML = '';
+            });
+
+            const allIndices = Array.from({ length: TOTAL_TILES }, (_, i) => i);
+            safeMineIndices = [];
+
+            // Randomly select safe mines using the seeded PRNG
+            for (let i = 0; i < SAFE_MINES; i++) {
+                const randomIndex = Math.floor(random() * allIndices.length);
+                const safeIndex = allIndices.splice(randomIndex, 1)[0];
+                safeMineIndices.push(safeIndex);
+            }
+
+            // Apply classes and content with animations
+            tiles.forEach((tile, index) => {
+                setTimeout(() => {
+                    if (safeMineIndices.includes(index)) {
+                        tile.classList.add('safe', 'revealed');
+                        tile.innerHTML = '💎';
+                    } else {
+                        tile.classList.add('unsafe', 'revealed');
+                        tile.innerHTML = '💣';
+                    }
+                }, index * 30); // Staggered animation
+            });
+
+            predictBtn.disabled = true;
+        }
+
+        // Reset Game
+        function resetGame() {
+            tiles.forEach(tile => {
+                tile.classList.remove('safe', 'unsafe', 'revealed');
+                tile.innerHTML = '';
+            });
+            safeMineIndices = [];
+            predictBtn.disabled = false;
+        }
+
+        // Event Listeners
+        platformSelector.addEventListener('change', (event) => {
+            currentPlatformDisplay.textContent = event.target.value;
+            resetGame(); // Reset grid when platform changes
+        });
+
+        predictBtn.addEventListener('click', predictSafeMines);
+        resetBtn.addEventListener('click', resetGame);
+
+        modeToggle.addEventListener('click', () => {
+            body.classList.toggle('light-mode');
+            modeToggle.classList.toggle('light');
+            const isLightMode = body.classList.contains('light-mode');
+            localStorage.setItem('lightMode', isLightMode);
+
+            // Adjust button colors for light mode (if needed more granularly)
+            const buttons = document.querySelectorAll('.btn, .social-btn');
+            buttons.forEach(button => {
+                if (isLightMode) {
+                    button.style.color = 'var(--text-color-light)';
+                    if (button.classList.contains('btn-telegram')) {
+                        button.style.background = 'linear-gradient(45deg, #0099e6, #00c0ff)';
+                        button.style.boxShadow = '0 0 15px rgba(0, 153, 230, 0.3)';
+                    } else if (button.classList.contains('btn-youtube')) {
+                        button.style.background = 'linear-gradient(45deg, #e60000, #ff3333)';
+                        button.style.boxShadow = '0 0 15px rgba(230, 0, 0, 0.3)';
+                    } else if (button.classList.contains('btn-predict')) {
+                        button.style.background = 'linear-gradient(45deg, #66ff33, #99ff66)';
+                        button.style.boxShadow = '0 0 15px rgba(102, 255, 51, 0.3)';
+                    } else if (button.classList.contains('btn-reset')) {
+                        button.style.background = 'linear-gradient(45deg, #ffb366, #ffcc99)';
+                        button.style.boxShadow = '0 0 15px rgba(255, 179, 102, 0.3)';
+                    } else {
+                        button.style.background = 'linear-gradient(45deg, #66ccff, #99e6ff)';
+                        button.style.boxShadow = '0 0 15px rgba(102, 204, 255, 0.3)';
+                    }
+                } else {
+                    button.style.color = 'var(--text-color-dark)';
+                    if (button.classList.contains('btn-telegram')) {
+                        button.style.background = 'linear-gradient(45deg, #0088cc, #00b0e9)';
+                        button.style.boxShadow = '0 0 15px rgba(0, 136, 204, 0.5)';
+                    } else if (button.classList.contains('btn-youtube')) {
+                        button.style.background = 'linear-gradient(45deg, #ff0000, #cc0000)';
+                        button.style.boxShadow = '0 0 15px rgba(255, 0, 0, 0.5)';
+                    } else if (button.classList.contains('btn-predict')) {
+                        button.style.background = 'linear-gradient(45deg, var(--neon-green), #6eff31)';
+                        button.style.boxShadow = '0 0 15px rgba(57, 255, 20, 0.5)';
+                    } else if (button.classList.contains('btn-reset')) {
+                        button.style.background = 'linear-gradient(45deg, #ff9900, #ffcc00)';
+                        button.style.boxShadow = '0 0 15px rgba(255, 153, 0, 0.5)';
+                    } else {
+                        button.style.background = 'linear-gradient(45deg, var(--neon-blue), var(--neon-purple))';
+                        button.style.boxShadow = '0 0 15px rgba(0, 240, 255, 0.4)';
+                    }
+                }
+            });
+        });
+
+        // Load light/dark mode preference
+        const savedLightMode = localStorage.getItem('lightMode');
+        if (savedLightMode === 'true') {
+            body.classList.add('light-mode');
+            modeToggle.classList.add('light');
+        }
+
+        // Initial setup
+        initializeGrid();
+    </script>
+</body>
+</html>
